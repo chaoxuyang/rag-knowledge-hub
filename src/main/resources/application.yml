@@ -72,6 +72,7 @@ admin:
 file:
   parsing:
     chunk-size: 512 # 每个文本块的最大字符数
+    parent-chunk-size: 1048576 # 流式解析的内存上限，达到后批量落库
     buffer-size: 8192    # 8KB 缓冲区
     max-memory-threshold: 0.8  # 80% 内存阈值
 
@@ -110,6 +111,28 @@ embedding:
     model: text-embedding-v4
     batch-size: 10  # 单次请求最大行数（DashScope限制为10）
     dimension: 2048  # 指定向量维度
+
+rag:
+  hierarchy:
+    section-max-chars: 6000
+    summary-max-chars: 240
+  metadata:
+    llm-enabled: true
+    max-source-chars: 12000
+  retrieval:
+    candidate-size: 50
+    rrf-rank-constant: 60
+    max-sub-queries: 4
+    max-agent-iterations: 2
+    parallelism: 4
+    evidence-threshold: 0.62
+  reranker:
+    enabled: ${RERANKER_ENABLED:false}
+    provider: ${RERANKER_PROVIDER:jina} # jina 或 tei
+    url: ${RERANKER_API_URL:}
+    api-key: ${RERANKER_API_KEY:}
+    model: ${RERANKER_MODEL:BAAI/bge-reranker-v2-m3}
+    top-n: 5
 
 ai:
   prompt:

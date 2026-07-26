@@ -19,6 +19,10 @@ import java.util.List;
 public class ElasticsearchService {
 
     private static final Logger logger = LoggerFactory.getLogger(ElasticsearchService.class);
+    public static final String HIERARCHICAL_INDEX = "knowledge_base";
+    public static final String FLAT_INDEX = "knowledge_base_flat";
+    private static final List<String> SEARCH_INDEXES =
+            List.of(HIERARCHICAL_INDEX, FLAT_INDEX);
 
     @Autowired
     private ElasticsearchClient esClient;
@@ -31,13 +35,21 @@ public class ElasticsearchService {
      * @param documents 文档列表，每个文档都将被索引到Elasticsearch中
      */
     public void bulkIndex(List<EsDocument> documents) {
+        bulkIndex(HIERARCHICAL_INDEX, documents);
+    }
+
+    public void bulkIndex(String indexName, List<EsDocument> documents) {
+        if (documents == null || documents.isEmpty()) {
+            return;
+        }
         try {
-            logger.info("开始批量索引文档到Elasticsearch，文档数量: {}", documents.size());
+            logger.info("开始批量索引文档到Elasticsearch，index={}, 文档数量={}",
+                    indexName, documents.size());
             
             // 将文档列表转换为批量操作列表，每个文档都对应一个索引操作
             List<BulkOperation> bulkOperations = documents.stream()
                     .map(doc -> BulkOperation.of(op -> op.index(idx -> idx
-                            .index("knowledge_base") // 指定索引名称
+                            .index(indexName)
                             .id(doc.getId()) // 使用文档的ID作为Elasticsearch中的文档ID
                             .document(doc) // 将文档对象作为数据源
                     )))
@@ -59,10 +71,12 @@ public class ElasticsearchService {
                 }
                 throw new RuntimeException("批量索引部分失败，请检查日志");
             } else {
-                logger.info("批量索引成功完成，文档数量: {}", documents.size());
+                logger.info("批量索引成功完成，index={}, 文档数量={}",
+                        indexName, documents.size());
             }
         } catch (Exception e) {
-            logger.error("批量索引失败，文档数量: {}", documents.size(), e);
+            logger.error("批量索引失败，index={}, 文档数量={}",
+                    indexName, documents.size(), e);
             // 如果发生异常，抛出运行时异常，表明批量索引失败
             throw new RuntimeException("批量索引失败", e);
         }
@@ -75,7 +89,7 @@ public class ElasticsearchService {
     public void deleteByFileMd5(String fileMd5) {
         try {
             DeleteByQueryRequest request = DeleteByQueryRequest.of(d -> d
-                    .index("knowledge_base")
+                    .index(SEARCH_INDEXES)
                     .query(q -> q.term(t -> t.field("fileMd5").value(fileMd5)))
             );
             esClient.deleteByQuery(request);

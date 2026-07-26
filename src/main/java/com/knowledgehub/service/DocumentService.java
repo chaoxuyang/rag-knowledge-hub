@@ -3,6 +3,7 @@ package com.knowledgehub.service;
 import com.knowledgehub.model.FileUpload;
 import com.knowledgehub.model.User;
 import com.knowledgehub.repository.DocumentVectorRepository;
+import com.knowledgehub.repository.DocumentStructureNodeRepository;
 import com.knowledgehub.repository.FileUploadRepository;
 import com.knowledgehub.repository.UserRepository;
 import io.minio.GetObjectArgs;
@@ -37,6 +38,9 @@ public class DocumentService {
 
     @Autowired
     private DocumentVectorRepository documentVectorRepository;
+
+    @Autowired
+    private DocumentStructureNodeRepository documentStructureNodeRepository;
 
     @Autowired
     private MinioClient minioClient;
@@ -109,6 +113,7 @@ public class DocumentService {
             // 3. 删除DocumentVector记录
             try {
                 documentVectorRepository.deleteByFileMd5(fileMd5);
+                documentStructureNodeRepository.deleteByFileMd5(fileMd5);
                 logger.info("成功删除文档向量记录: {}", fileMd5);
             } catch (Exception e) {
                 logger.error("删除文档向量记录时出错: {}", fileMd5, e);
@@ -368,4 +373,4 @@ public class DocumentService {
             return String.format("%.1f GB", size / (1024.0 * 1024.0 * 1024.0));
         }
     }
-} 
+}

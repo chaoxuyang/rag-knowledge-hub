@@ -8,7 +8,9 @@ import org.springframework.web.reactive.function.client.WebClient;
 import java.util.List;
 import java.util.Map;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.function.Consumer;
+import java.time.Duration;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.slf4j.Logger;
@@ -59,6 +61,46 @@ public class DeepSeekClient {
                     chunk -> processChunk(chunk, onChunk),
                     onError
                 );
+    }
+
+    /**
+     * Planner、元数据抽取和证据评估共用的非流式调用。
+     * API 未配置时直接失败，由上层确定性规则降级，不阻塞主问答链路。
+     */
+    public String complete(String systemPrompt, String userPrompt) {
+        if (!isConfigured()) {
+            throw new IllegalStateException("DeepSeek API key 未配置");
+        }
+        Map<String, Object> request = new HashMap<>();
+        request.put("model", model);
+        request.put("stream", false);
+        request.put("temperature", 0.1);
+        request.put("max_tokens", 1200);
+        request.put("messages", List.of(
+                Map.of("role", "system", "content", systemPrompt),
+                Map.of("role", "user", "content", userPrompt)
+        ));
+
+        JsonNode response = webClient.post()
+                .uri("/chat/completions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(request)
+                .retrieve()
+                .bodyToMono(JsonNode.class)
+                .block(Duration.ofSeconds(45));
+        if (response == null) {
+            throw new IllegalStateException("DeepSeek 返回空响应");
+        }
+        String content = response.path("choices").path(0)
+                .path("message").path("content").asText();
+        if (content.isBlank()) {
+            throw new IllegalStateException("DeepSeek 返回内容为空");
+        }
+        return content;
+    }
+
+    public boolean isConfigured() {
+        return apiKey != null && !apiKey.isBlank();
     }
     
     private Map<String, Object> buildRequest(String userMessage, 
@@ -159,4 +201,4 @@ public class DeepSeekClient {
             logger.error("处理数据块时出错: {}", e.getMessage(), e);
         }
     }
-} 
+}

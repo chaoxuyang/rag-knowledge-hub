@@ -8,13 +8,19 @@ import org.springframework.stereotype.Component;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch.indices.CreateIndexRequest;
 import co.elastic.clients.elasticsearch.indices.ExistsRequest;
+import co.elastic.clients.elasticsearch.indices.PutMappingRequest;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.http.ConnectionClosedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.nio.file.Files;
 import java.nio.charset.StandardCharsets;
 import java.io.StringReader;
+import java.util.List;
+
+import static com.knowledgehub.service.ElasticsearchService.FLAT_INDEX;
+import static com.knowledgehub.service.ElasticsearchService.HIERARCHICAL_INDEX;
 
 @Component
 public class EsIndexInitializer implements CommandLineRunner {
@@ -23,6 +29,9 @@ public class EsIndexInitializer implements CommandLineRunner {
 
     @Autowired
     private ElasticsearchClient esClient;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @Value("classpath:es-mappings/knowledge_base.json") // 加载 JSON 文件
     private org.springframework.core.io.Resource mappingResource;
@@ -54,12 +63,19 @@ public class EsIndexInitializer implements CommandLineRunner {
      * @throws Exception
      */
     private void initializeIndex() throws Exception {
-        // 检查索引是否存在
-        BooleanResponse existsResponse = esClient.indices().exists(ExistsRequest.of(e -> e.index("knowledge_base")));
+        for (String indexName : List.of(HIERARCHICAL_INDEX, FLAT_INDEX)) {
+            initializeIndex(indexName);
+        }
+    }
+
+    private void initializeIndex(String indexName) throws Exception {
+        BooleanResponse existsResponse = esClient.indices().exists(
+                ExistsRequest.of(e -> e.index(indexName)));
         if (!existsResponse.value()) {
-            createIndex();
+            createIndex(indexName);
         } else {
-            logger.info("索引 'knowledge_base' 已存在");
+            updateMapping(indexName);
+            logger.info("索引 '{}' 已存在，已增量更新字段映射", indexName);
         }
     }
 
@@ -67,16 +83,34 @@ public class EsIndexInitializer implements CommandLineRunner {
      * 创建索引
      * @throws Exception
      */
-    private void createIndex() throws Exception {
+    private void createIndex(String indexName) throws Exception {
         // 读取 JSON 文件内容
-        String mappingJson = new String(Files.readAllBytes(mappingResource.getFile().toPath()), StandardCharsets.UTF_8);
+        String mappingJson = readMappingJson();
 
         // 创建索引并应用映射
         CreateIndexRequest createIndexRequest = CreateIndexRequest.of(c -> c
-                .index("knowledge_base") // 索引名称
+                .index(indexName)
                 .withJson(new StringReader(mappingJson)) // 使用 JSON 文件定义映射
         );
         esClient.indices().create(createIndexRequest);
-        logger.info("索引 'knowledge_base' 已创建");
+        logger.info("索引 '{}' 已创建", indexName);
+    }
+
+    /**
+     * 为已有索引补充新字段。ES 允许追加 mapping，无需删除历史数据。
+     */
+    private void updateMapping(String indexName) throws Exception {
+        JsonNode root = objectMapper.readTree(readMappingJson());
+        JsonNode mappings = root.path("mappings");
+        PutMappingRequest request = PutMappingRequest.of(builder -> builder
+                .index(indexName)
+                .withJson(new StringReader(mappings.toString())));
+        esClient.indices().putMapping(request);
+    }
+
+    private String readMappingJson() throws Exception {
+        try (var input = mappingResource.getInputStream()) {
+            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        }
     }
 }

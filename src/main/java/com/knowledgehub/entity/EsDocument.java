@@ -3,6 +3,8 @@ package com.knowledgehub.entity;
 
 import lombok.Data;
 
+import java.util.List;
+
 /**
  * Elasticsearch存储的文档实体类
  * 包含文档内容和权限信息
@@ -14,7 +16,15 @@ public class EsDocument {
     private String fileMd5;        // 文件指纹
     private Integer chunkId;       // 文本分块序号
     private String textContent;    // 文本内容
-    private float[] vector;        // 向量数据（768维）
+    private float[] vector;        // 向量数据
+    private String parentNodeId;
+    private String sectionTitle;
+    private String sectionPath;
+    private Integer pageNumber;
+    private String sectionSummary;
+    private List<String> semanticTags;
+    private String documentType;
+    private List<String> entities;
     private String modelVersion;   // 向量生成模型版本
     private String userId;         // 上传用户ID
     private String orgTag;         // 组织标签
@@ -29,9 +39,9 @@ public class EsDocument {
     /**
      * 完整构造函数，包含权限字段
      */
-    public EsDocument(String id, String fileMd5, int chunkId, String content, 
-                     float[] vector, String modelVersion, 
-                     String userId, String orgTag, boolean isPublic) {
+    public EsDocument(String id, String fileMd5, int chunkId, String content,
+                      float[] vector, String modelVersion,
+                      String userId, String orgTag, boolean isPublic) {
         this.id = id;
         this.fileMd5 = fileMd5;
         this.chunkId = chunkId;
@@ -42,6 +52,4 @@ public class EsDocument {
         this.orgTag = orgTag;
         this.isPublic = isPublic;
     }
-    
-
 }

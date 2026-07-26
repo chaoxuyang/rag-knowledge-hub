@@ -32,7 +32,7 @@ public class ChatHandler {
     
     private static final Logger logger = LoggerFactory.getLogger(ChatHandler.class);
     private final RedisTemplate<String, String> redisTemplate;
-    private final HybridSearchService searchService;
+    private final AgenticRetrievalOrchestrator retrievalOrchestrator;
     private final DeepSeekClient deepSeekClient;
     private final ObjectMapper objectMapper;
     
@@ -46,10 +46,10 @@ public class ChatHandler {
     private final Map<String, Map<Integer, String>> sessionReferenceMappings = new ConcurrentHashMap<>();
 
     public ChatHandler(RedisTemplate<String, String> redisTemplate,
-                      HybridSearchService searchService,
+                      AgenticRetrievalOrchestrator retrievalOrchestrator,
                       DeepSeekClient deepSeekClient) {
         this.redisTemplate = redisTemplate;
-        this.searchService = searchService;
+        this.retrievalOrchestrator = retrievalOrchestrator;
         this.deepSeekClient = deepSeekClient;
         this.objectMapper = new ObjectMapper();
     }
@@ -71,9 +71,15 @@ public class ChatHandler {
             List<Map<String, String>> history = getConversationHistory(conversationId);
             logger.debug("获取到 {} 条历史对话", history.size());
             
-            // 3. 执行带权限过滤的混合搜索
-            List<SearchResult> searchResults = searchService.searchWithPermission(userMessage, userId, 5);
-            logger.debug("搜索结果数量: {}", searchResults.size());
+            // 3. Query Planner 路由并执行 Agentic 检索闭环
+            com.knowledgehub.retrieval.AgenticRetrievalResult retrievalResult =
+                    retrievalOrchestrator.retrieve(userMessage, userId, 5);
+            List<SearchResult> searchResults = retrievalResult.results();
+            logger.info("检索计划: path={}, complexity={}, iterations={}, sufficient={}",
+                    retrievalResult.plan().retrievalPath(),
+                    retrievalResult.plan().complexity(),
+                    retrievalResult.iterations(),
+                    retrievalResult.evidence().sufficient());
             
             // 4. 构建上下文
             String context = buildContext(searchResults, session.getId());
@@ -311,9 +317,15 @@ public class ChatHandler {
             String fileLabel = result.getFileName() != null ? result.getFileName() : "unknown";
             String fileMd5 = result.getFileMd5();
 
-            // 格式：[1] (test1.txt | MD5:abc123def456) 文件内容...
+            // 格式：[1] (文件 | 章节 | 页码 | MD5) 文件内容...
             // 这样AI和用户都能通过MD5区分同名文件
-            context.append(String.format("[%d] (%s | MD5:%s) %s\n", i + 1, fileLabel, fileMd5, snippet));
+            String section = result.getSectionTitle() != null
+                    ? result.getSectionTitle() : "未识别章节";
+            String page = result.getPageNumber() != null
+                    ? "P" + result.getPageNumber() : "页码未知";
+            context.append(String.format(
+                    "[%d] (%s | %s | %s | MD5:%s) %s\n",
+                    i + 1, fileLabel, section, page, fileMd5, snippet));
 
             // 保存引用编号到MD5的映射
             if (fileMd5 != null) {

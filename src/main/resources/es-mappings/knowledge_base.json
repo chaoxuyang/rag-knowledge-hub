@@ -12,6 +12,50 @@
         "analyzer": "ik_max_word",
         "search_analyzer": "ik_smart"
       },
+      "parentNodeId": {
+        "type": "keyword"
+      },
+      "sectionTitle": {
+        "type": "text",
+        "analyzer": "ik_max_word",
+        "search_analyzer": "ik_smart",
+        "fields": {
+          "keyword": {
+            "type": "keyword",
+            "ignore_above": 256
+          }
+        }
+      },
+      "sectionPath": {
+        "type": "text",
+        "analyzer": "ik_max_word",
+        "search_analyzer": "ik_smart"
+      },
+      "pageNumber": {
+        "type": "integer"
+      },
+      "sectionSummary": {
+        "type": "text",
+        "analyzer": "ik_max_word",
+        "search_analyzer": "ik_smart"
+      },
+      "semanticTags": {
+        "type": "keyword"
+      },
+      "documentType": {
+        "type": "keyword"
+      },
+      "entities": {
+        "type": "text",
+        "analyzer": "ik_max_word",
+        "search_analyzer": "ik_smart",
+        "fields": {
+          "keyword": {
+            "type": "keyword",
+            "ignore_above": 256
+          }
+        }
+      },
       "vector": {
         "type": "dense_vector",
         "dims": 2048,
@@ -27,7 +71,7 @@
       "orgTag": {
         "type": "keyword"
       },
-      "isPublic": {
+      "public": {
         "type": "boolean"
       }
     }

@@ -1,0 +1,109 @@
+{
+  "name": "enterprise-rag-150",
+  "source": {
+    "repository": "https://github.com/onyx-dot-app/EnterpriseRAG-Bench",
+    "release": "v1.0.0",
+    "questionsUrl": "https://github.com/onyx-dot-app/EnterpriseRAG-Bench/releases/download/v1.0.0/questions.jsonl",
+    "corpusUrl": "https://github.com/onyx-dot-app/EnterpriseRAG-Bench/releases/download/v1.0.0/all_documents.zip"
+  },
+  "seed": 20260726,
+  "samplingMethod": "Within each source question type, sort by SHA-256(seed|question_type|question_id) and select the lowest hashes.",
+  "expectedPublicCases": 135,
+  "expectedAccessIsolationCases": 15,
+  "buckets": [
+    {
+      "category": "FACT",
+      "sourceQuestionType": "basic",
+      "questionIds": [
+        "qst_0066", "qst_0168", "qst_0090", "qst_0062", "qst_0016",
+        "qst_0097", "qst_0032", "qst_0011", "qst_0006", "qst_0131",
+        "qst_0089", "qst_0008", "qst_0148", "qst_0078", "qst_0137",
+        "qst_0141", "qst_0044", "qst_0050", "qst_0094", "qst_0110",
+        "qst_0106", "qst_0088", "qst_0063", "qst_0021", "qst_0171",
+        "qst_0149", "qst_0007", "qst_0118", "qst_0132", "qst_0065"
+      ]
+    },
+    {
+      "category": "FACT",
+      "sourceQuestionType": "semantic",
+      "questionIds": [
+        "qst_0277", "qst_0185", "qst_0285", "qst_0208", "qst_0215",
+        "qst_0197", "qst_0286", "qst_0200", "qst_0194", "qst_0270",
+        "qst_0202", "qst_0293", "qst_0282", "qst_0296", "qst_0195",
+        "qst_0292", "qst_0181", "qst_0223", "qst_0297", "qst_0260",
+        "qst_0230", "qst_0235", "qst_0283", "qst_0257", "qst_0287",
+        "qst_0243", "qst_0176", "qst_0224", "qst_0247", "qst_0228"
+      ]
+    },
+    {
+      "category": "CROSS_SECTION",
+      "sourceQuestionType": "intra_document_reasoning",
+      "questionIds": [
+        "qst_0328", "qst_0338", "qst_0319", "qst_0307", "qst_0321",
+        "qst_0324", "qst_0335", "qst_0325", "qst_0304", "qst_0315",
+        "qst_0326", "qst_0327", "qst_0340", "qst_0308", "qst_0310",
+        "qst_0301", "qst_0305", "qst_0339", "qst_0320", "qst_0337"
+      ]
+    },
+    {
+      "category": "MULTI_HOP",
+      "sourceQuestionType": "project_related",
+      "questionIds": [
+        "qst_0345", "qst_0380", "qst_0369", "qst_0368",
+        "qst_0346", "qst_0373", "qst_0349", "qst_0358",
+        "qst_0377", "qst_0363", "qst_0344", "qst_0359",
+        "qst_0360", "qst_0367", "qst_0365", "qst_0354"
+      ]
+    },
+    {
+      "category": "MULTI_HOP",
+      "sourceQuestionType": "constrained",
+      "questionIds": [
+        "qst_0394", "qst_0393", "qst_0384", "qst_0400", "qst_0397",
+        "qst_0408", "qst_0387", "qst_0409", "qst_0385", "qst_0404"
+      ]
+    },
+    {
+      "category": "MULTI_HOP",
+      "sourceQuestionType": "conflicting_info",
+      "questionIds": [
+        "qst_0422", "qst_0419", "qst_0429", "qst_0418",
+        "qst_0420", "qst_0425", "qst_0428"
+      ]
+    },
+    {
+      "category": "MULTI_HOP",
+      "sourceQuestionType": "completeness",
+      "questionIds": [
+        "qst_0443", "qst_0440", "qst_0436", "qst_0432",
+        "qst_0437", "qst_0449", "qst_0431"
+      ]
+    },
+    {
+      "category": "NO_ANSWER",
+      "sourceQuestionType": "info_not_found",
+      "questionIds": [
+        "qst_0497", "qst_0496", "qst_0489", "qst_0488", "qst_0484",
+        "qst_0492", "qst_0494", "qst_0486", "qst_0491", "qst_0490",
+        "qst_0500", "qst_0487", "qst_0485", "qst_0498", "qst_0481"
+      ]
+    }
+  ],
+  "accessIsolation": [
+    { "id": "acl_qst_0066", "baseQuestionId": "qst_0066" },
+    { "id": "acl_qst_0168", "baseQuestionId": "qst_0168" },
+    { "id": "acl_qst_0090", "baseQuestionId": "qst_0090" },
+    { "id": "acl_qst_0062", "baseQuestionId": "qst_0062" },
+    { "id": "acl_qst_0016", "baseQuestionId": "qst_0016" },
+    { "id": "acl_qst_0097", "baseQuestionId": "qst_0097" },
+    { "id": "acl_qst_0032", "baseQuestionId": "qst_0032" },
+    { "id": "acl_qst_0011", "baseQuestionId": "qst_0011" },
+    { "id": "acl_qst_0006", "baseQuestionId": "qst_0006" },
+    { "id": "acl_qst_0131", "baseQuestionId": "qst_0131" },
+    { "id": "acl_qst_0089", "baseQuestionId": "qst_0089" },
+    { "id": "acl_qst_0008", "baseQuestionId": "qst_0008" },
+    { "id": "acl_qst_0148", "baseQuestionId": "qst_0148" },
+    { "id": "acl_qst_0078", "baseQuestionId": "qst_0078" },
+    { "id": "acl_qst_0137", "baseQuestionId": "qst_0137" }
+  ]
+}

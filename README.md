@@ -1,6 +1,6 @@
 # RAG-KnowledgeHub
 
-RAG-KnowledgeHub 是一个面向知识检索与智能问答场景的企业知识库系统。系统围绕 RAG（Retrieval-Augmented Generation）链路设计，支持文档分片上传、断点续传、异步解析、向量化入库、混合检索、上下文增强 Prompt 构建以及 WebSocket 流式对话。
+RAG-KnowledgeHub 是一个面向企业私域多源文档的自适应 Agentic RAG 系统。系统支持分片上传与异步入库，并通过文档结构树、语义路由、Hybrid/Tree/Deep 多路径检索以及证据驱动的迭代补证处理复杂问答。
 
 ## 技术栈
 
@@ -23,10 +23,12 @@ RAG-KnowledgeHub 是一个面向知识检索与智能问答场景的企业知识
 - 断点续传：基于 Redis BitMap 记录已上传分片，支持上传进度查询和中断恢复。
 - 对象存储：分片文件存入 MinIO，合并阶段通过 MinIO Compose 完成服务端合并。
 - 异步处理：文件合并后投递 Kafka 消息，由消费者异步执行解析、切片、向量化和索引写入。
-- 文档解析：基于 Apache Tika 流式解析文档内容，结合语义切片策略生成文本片段。
+- 分层索引：建立“文档-章节-分块”三级结构，保留标题、路径、页码和父子关系，并抽取文档类型、主题标签和关键实体。
 - 向量检索：调用 Embedding API 生成 2048 维向量，并写入 Elasticsearch `dense_vector` 字段。
-- 混合检索：结合 Elasticsearch IK 分词、KNN 向量召回和 BM25 Rescore 实现关键词 + 语义双路检索。
-- RAG 问答：根据用户问题检索相关片段，构建上下文增强 Prompt，提升回答准确性。
+- 混合检索：BM25 与 Dense Vector 独立召回，使用 RRF 融合，并可对接 BGE/Jina Cross-Encoder 重排。
+- 自适应路由：Query Planner 识别知识域、意图与复杂度，动态选择 Hybrid、Tree、Deep 检索路径。
+- 迭代检索：Deep 路径执行问题拆解和并行检索，经证据充分性判断后生成 Gap Query 补证。
+- 离线评测：覆盖事实、跨章节、多跳、无答案和权限隔离，输出 Recall@5、MRR@5、回答准确率与隔离通过率。
 - 流式对话：基于 WebSocket 长连接接收用户问题，并将大模型响应按 chunk 推送到前端。
 
 ## 系统流程
@@ -40,11 +42,17 @@ RAG-KnowledgeHub 是一个面向知识检索与智能问答场景的企业知识
   -> 合并完整文件
   -> Kafka 投递文件处理任务
   -> Tika 解析文档
-  -> 语义切片
+  -> 文档/章节/分块三级索引
+  -> 主题标签、文档类型、关键实体抽取
   -> Embedding 向量化
   -> Elasticsearch 建立文本与向量索引
   -> 用户发起问题
-  -> KNN + BM25 混合检索
+  -> Query Planner 语义路由
+  -> Hybrid / Tree / Deep
+  -> BM25 + Dense 独立召回
+  -> RRF 融合 + Cross-Encoder 重排
+  -> 证据充分性判断
+  -> 必要时生成 Gap Query 迭代补证
   -> 构建 RAG Prompt
   -> DeepSeek 流式生成
   -> WebSocket 推送到前端
@@ -64,17 +72,32 @@ RAG-KnowledgeHub 是一个面向知识检索与智能问答场景的企业知识
 
 上传阶段每个分片独立存储到 MinIO。合并阶段按分片顺序读取对象路径，使用 MinIO Compose 将分片合成为完整文件，并清理临时分片对象。
 
-### 4. 文档解析与语义切片
+### 4. 分层结构与语义索引
 
-文档解析基于 Apache Tika 的流式解析能力，避免一次性加载大文件内容。解析后的文本先进入父块缓冲区，再按段落、句子和中文分词结果进行子切片，尽量保持上下文语义完整。
+文档解析基于 Apache Tika 的流式能力，建立文档、章节、分块三级结构节点。叶子分块保留章节标题、结构路径、页码和父节点 ID；入库阶段生成文档类型、主题标签及实体。同时写入平铺固定切片与分层语义切片两套索引，为不同复杂度的查询提供独立召回空间。
 
-### 5. Elasticsearch 混合检索
+> 双索引会增加一次切片向量化与索引存储开销。升级前已入库的文档需要重新触发解析和向量化，以补齐 `knowledge_base_flat`；完成重建前，Hybrid 路径只覆盖已写入平铺索引的文档。
 
-知识库索引包含原文片段和 2048 维向量字段。检索时先将用户问题转换为向量，使用 KNN 召回候选片段，再结合文本 `match` 查询和 BM25 Rescore 对结果重排，实现语义相关性与关键词匹配的平衡。
+### 5. 自适应多路径检索
 
-### 6. RAG 流式问答
+Query Planner 输出消歧查询、知识域、复杂度及检索路径。Hybrid 路径使用平铺索引执行 BM25 和 Dense Vector 召回，再按名次执行 RRF 融合；Tree 路径切换到分层索引，提高标题与章节摘要权重并展开同章节叶子；Deep 路径在分层索引中拆解子问题后并行检索。
 
-聊天链路先根据用户问题检索知识片段，再将片段编号、文件名、MD5 和内容拼接为上下文，注入到系统 Prompt 中。DeepSeek API 开启 `stream=true` 后，后端按 chunk 解析响应内容，并通过 WebSocket 实时推送给前端。
+### 6. 证据驱动的 Agentic RAG
+
+Deep 路径对候选证据进行充分性判断。如果事实覆盖不足，则根据缺失信息生成 Gap Query 并再次并行检索，达到最大轮数或证据充分后，再以原问题执行 Cross-Encoder 重排并优先保留跨文档证据。简单查询不额外调用重排模型。整个过程保留原有用户、公开范围和组织标签权限过滤。
+
+### 7. RAG 流式问答
+
+聊天链路将证据编号、文件名、章节、页码、MD5 和内容拼接为可引用上下文。DeepSeek API 开启 `stream=true` 后，后端按 chunk 解析响应内容，并通过 WebSocket 实时推送给前端。
+
+### 8. 离线评测
+
+管理员可向 `POST /api/v1/admin/rag-evaluation` 提交标注集，系统实际执行检索和回答后，计算 Recall@5、MRR@5、回答准确率、无答案准确率、权限隔离通过率及延迟。数据格式与实验方法见 [评测说明](docs/evaluation/README.md)。
+
+本地150题五级消融的实验设置、完整指标与失败结论见 [EnterpriseRAG-Bench 评测结果](docs/evaluation/results/enterprise-rag-150-local.md)。
+
+> Cross-Encoder 默认关闭；配置 `RERANKER_ENABLED=true` 及对应的 Jina/TEI
+> rerank 地址后才会执行模型重排。未配置或调用失败时，系统明确降级为 RRF 排名。
 
 ## 环境变量
 
@@ -95,6 +118,11 @@ JWT_SECRET_KEY=change-me
 ADMIN_PASSWORD=change-me
 DEEPSEEK_API_KEY=
 EMBEDDING_API_KEY=
+RERANKER_ENABLED=false
+RERANKER_PROVIDER=jina
+RERANKER_API_URL=
+RERANKER_API_KEY=
+RERANKER_MODEL=BAAI/bge-reranker-v2-m3
 ```
 
 ## 本地启动
@@ -125,6 +153,9 @@ pnpm dev
 
 - 基于 Kafka 解耦上传、解析、切片、向量化和索引写入流程，提升文档处理链路的可扩展性。
 - 基于 Redis BitMap 管理分片上传状态，结合 MinIO 实现大文件分片上传与断点续传。
-- 基于 Elasticsearch IK 分词、KNN 向量召回和 BM25 重排实现混合检索。
-- 构建完整 RAG 问答链路，将检索片段注入 Prompt，并结合上下文语义增强回答质量。
+- 构建文档-章节-分块三级结构索引，并抽取主题标签、文档类型和关键实体。
+- 通过 Query Planner 动态选择 Hybrid、Tree、Deep 检索路径。
+- 实现 BM25 与 Dense Vector 独立召回、RRF 融合及 Cross-Encoder 重排。
+- 实现问题拆解、并行检索、证据充分性判断和 Gap Query 迭代补证。
+- 提供覆盖事实、跨章节、多跳、无答案及权限隔离的可复现评测链路。
 - 基于 WebSocket 集成 DeepSeek Stream API，实现逐字生成的流式对话体验。

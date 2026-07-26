@@ -12,6 +12,11 @@ public class SearchResult {
     private String userId;     // 上传用户ID
     private String orgTag;     // 组织标签
     private Boolean isPublic;  // 是否公开
+    private String parentNodeId;
+    private String sectionTitle;
+    private String sectionPath;
+    private Integer pageNumber;
+    private String retrievalChannel;
 
     public SearchResult(String fileMd5, Integer chunkId, String textContent, Double score) {
         this(fileMd5, chunkId, textContent, score, null, null, false, null);

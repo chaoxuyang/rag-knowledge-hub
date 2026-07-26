@@ -204,6 +204,17 @@
                     </excludes>
                 </configuration>
             </plugin>
+            <!-- 兼容项目当前 Maven 3.6.1 环境，避免父 POM 的新版本要求 3.6.3。 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.3.0</version>
+            </plugin>
         </plugins>
     </build>
 
