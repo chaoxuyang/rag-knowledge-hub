@@ -1,0 +1,38 @@
+[
+  {
+    "id": "fact-001",
+    "category": "FACT",
+    "userId": "替换为评测用户ID",
+    "query": "替换为单文档事实问题",
+    "relevantFileMd5s": ["替换为相关文件MD5"],
+    "expectedAnswerKeywords": ["关键词1", "关键词2"],
+    "forbiddenFileMd5s": []
+  },
+  {
+    "id": "multi-hop-001",
+    "category": "MULTI_HOP",
+    "userId": "替换为评测用户ID",
+    "query": "替换为需要跨文档推理的问题",
+    "relevantFileMd5s": ["相关文件A的MD5", "相关文件B的MD5"],
+    "expectedAnswerKeywords": ["关键结论", "关键依据"],
+    "forbiddenFileMd5s": []
+  },
+  {
+    "id": "no-answer-001",
+    "category": "NO_ANSWER",
+    "userId": "替换为评测用户ID",
+    "query": "替换为知识库中没有答案的问题",
+    "relevantFileMd5s": [],
+    "expectedAnswerKeywords": [],
+    "forbiddenFileMd5s": []
+  },
+  {
+    "id": "access-001",
+    "category": "ACCESS_ISOLATION",
+    "userId": "替换为受限用户ID",
+    "query": "替换为可能召回越权文件的问题",
+    "relevantFileMd5s": [],
+    "expectedAnswerKeywords": [],
+    "forbiddenFileMd5s": ["该用户无权访问的文件MD5"]
+  }
+]

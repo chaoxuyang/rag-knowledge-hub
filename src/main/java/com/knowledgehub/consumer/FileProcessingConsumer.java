@@ -3,6 +3,7 @@ package com.knowledgehub.consumer;
 import com.knowledgehub.config.KafkaConfig;
 import com.knowledgehub.model.FileProcessingTask;
 import com.knowledgehub.service.ParseService;
+import com.knowledgehub.service.DocumentMetadataService;
 import com.knowledgehub.service.VectorizationService;
 import io.minio.MinioClient;
 import io.minio.errors.*;
@@ -23,12 +24,16 @@ public class FileProcessingConsumer {
 
     private final ParseService parseService;
     private final VectorizationService vectorizationService;
+    private final DocumentMetadataService documentMetadataService;
     @Autowired
     private KafkaConfig kafkaConfig;
 
 
-    public FileProcessingConsumer(ParseService parseService, VectorizationService vectorizationService) {
+    public FileProcessingConsumer(ParseService parseService,
+                                  DocumentMetadataService documentMetadataService,
+                                  VectorizationService vectorizationService) {
         this.parseService = parseService;
+        this.documentMetadataService = documentMetadataService;
         this.vectorizationService = vectorizationService;
     }
 
@@ -53,9 +58,12 @@ public class FileProcessingConsumer {
             }
 
             // 解析文件
-            parseService.parseAndSave(task.getFileMd5(), fileStream, 
+            parseService.parseAndSave(task.getFileMd5(), fileStream, task.getFileName(),
                     task.getUserId(), task.getOrgTag(), task.isPublic());
             log.info("文件解析完成，fileMd5: {}", task.getFileMd5());
+
+            documentMetadataService.enrich(task.getFileMd5(), task.getFileName());
+            log.info("语义标签与实体抽取完成，fileMd5: {}", task.getFileMd5());
 
             // 向量化处理
             vectorizationService.vectorize(task.getFileMd5(), 

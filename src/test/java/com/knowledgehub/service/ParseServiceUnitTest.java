@@ -1,5 +1,6 @@
 package com.knowledgehub.service;
 
+import com.knowledgehub.config.RagProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -19,7 +20,7 @@ class ParseServiceUnitTest {
 
     @BeforeEach
     void setUp() {
-        parseService = new ParseService();
+        parseService = new ParseService(null, null, null, new RagProperties());
         // 设置配置值
         ReflectionTestUtils.setField(parseService, "chunkSize", 1000);
         ReflectionTestUtils.setField(parseService, "bufferSize", 8192);

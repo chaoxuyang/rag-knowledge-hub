@@ -1,0 +1,11 @@
+{
+  "name": "rag-knowledge-hub-evaluation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "benchmark": "node ./Run-RagAblation.mjs"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.2.0"
+  }
+}
